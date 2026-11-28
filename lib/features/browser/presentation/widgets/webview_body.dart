@@ -45,62 +45,74 @@ class BrowserWebviewBody extends StatelessWidget {
         final activeTab = state.activeTab;
         final activeIndex = allTabs.indexWhere((t) => t.id == activeTab?.id);
 
+        final shownIndex = activeIndex >= 0 ? activeIndex : 0;
         return IndexedStack(
-          index: activeIndex >= 0 ? activeIndex : 0,
-          children: allTabs.map((tab) {
-            return Stack(
+          index: shownIndex,
+          children: allTabs.indexed.map((entry) {
+            final (index, tab) = entry;
+            // IndexedStack keeps hidden tabs' animations running (e.g. the
+            // loading spinner of a tab that has not navigated yet), which
+            // makes Flutter redraw the window continuously.
+            return TickerMode(
               key: ValueKey('stack_${tab.id}'),
-              children: [
-                Row(
-                  children: [
-                    ValueListenableBuilder(
-                      valueListenable: tab.controller,
-                      builder: (context, value, child) {
-                        if (!tab.controller.value) {
-                          return Expanded(child: tab.controller.loadingWidget);
-                        }
-                        if (tab.isHomePage) {
-                          return Expanded(child: tab.controller.webviewWidget);
-                        }
-                        return Expanded(
-                          child: BrowserGestureNavigator(
-                            tab: tab,
-                            bloc: context.read<BrowserBloc>(),
-                            child: tab.controller.webviewWidget,
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                if (tab.isHomePage)
-                  Positioned.fill(
-                    child: Material(
-                      color: Theme.of(context).scaffoldBackgroundColor,
-                      child: const BrowserHomePageBody(),
-                    ),
+              enabled: index == shownIndex,
+              child: Stack(
+                children: [
+                  Row(
+                    children: [
+                      ValueListenableBuilder(
+                        valueListenable: tab.controller,
+                        builder: (context, value, child) {
+                          if (!tab.controller.value) {
+                            return Expanded(
+                              child: tab.controller.loadingWidget,
+                            );
+                          }
+                          if (tab.isHomePage) {
+                            return Expanded(
+                              child: tab.controller.webviewWidget,
+                            );
+                          }
+                          return Expanded(
+                            child: BrowserGestureNavigator(
+                              tab: tab,
+                              bloc: context.read<BrowserBloc>(),
+                              child: tab.controller.webviewWidget,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
-                // error page body
-                if (!tab.isHomePage && tab.errorInfo != null)
-                  Positioned.fill(
-                    child: BrowserGestureNavigator(
-                      tab: tab,
-                      bloc: context.read<BrowserBloc>(),
-                      child: BrowserErrorPage(
-                        tab: tab,
-                        errorInfo: tab.errorInfo!,
-                        bloc: context.read<BrowserBloc>(),
+                  if (tab.isHomePage)
+                    Positioned.fill(
+                      child: Material(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        child: const BrowserHomePageBody(),
                       ),
                     ),
-                  ),
-                if (!tab.isHomePage)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: _BrowserLoadingBar(isLoading: tab.isLoading),
-                  ),
-              ],
+                  // error page body
+                  if (!tab.isHomePage && tab.errorInfo != null)
+                    Positioned.fill(
+                      child: BrowserGestureNavigator(
+                        tab: tab,
+                        bloc: context.read<BrowserBloc>(),
+                        child: BrowserErrorPage(
+                          tab: tab,
+                          errorInfo: tab.errorInfo!,
+                          bloc: context.read<BrowserBloc>(),
+                        ),
+                      ),
+                    ),
+                  if (!tab.isHomePage)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: _BrowserLoadingBar(isLoading: tab.isLoading),
+                    ),
+                ],
+              ),
             );
           }).toList(),
         );
