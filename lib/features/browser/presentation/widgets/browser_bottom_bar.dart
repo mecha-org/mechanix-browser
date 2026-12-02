@@ -144,8 +144,17 @@ class _BrowserBottomBarState extends State<BrowserBottomBar> {
     _textController.text = target;
     bloc.add(BrowserUrlLoadRequested(target));
     bloc.add(const BrowserSearchQueryChanged(''));
+    _closeAfterSubmit();
+  }
+
+  /// Closes the address bar after a URL was submitted and hides the bottom
+  /// bar right away, leaving the page and its loading bar.
+  void _closeAfterSubmit() {
     _hideOverlay();
     _focusNode.unfocus();
+    context.read<BrowserBloc>().add(
+      const BrowserBottomBarVisibilityChanged(false),
+    );
   }
 
   void _hideOverlay() {
@@ -312,8 +321,7 @@ class _BrowserBottomBarState extends State<BrowserBottomBar> {
                           }
                           bloc.add(BrowserUrlLoadRequested(url));
                           bloc.add(const BrowserSearchQueryChanged(''));
-                          _hideOverlay();
-                          _focusNode.unfocus();
+                          _closeAfterSubmit();
                         },
                       ),
                     ),

@@ -317,7 +317,7 @@ class BrowserGestureNavigator extends StatefulWidget {
 
 class _BrowserGestureNavigatorState extends State<BrowserGestureNavigator>
     with SingleTickerProviderStateMixin {
-  static const double bottomBarScrollThreshold = 40.0;
+  static const double bottomBarScrollThreshold = 80.0;
   static const Duration indicatorDismissDuration = Duration(milliseconds: 200);
 
   /// How far the refresh indicator has to be pulled (after resistance).

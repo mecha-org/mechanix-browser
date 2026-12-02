@@ -89,13 +89,18 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
   static const Duration bottomBarAutoHideDuration =
       AppConstants.bottomBarAutoHideDuration;
 
+  /// Hides the bottom bar after [bottomBarAutoHideDuration], unless the user
+  /// is interacting with it. The home page always keeps it.
   void _scheduleAutoHideTimer() {
     _cancelAutoHideTimer();
-    if (_isInteracting) return;
+    if (_isInteracting || _onHomePage) return;
     _hideTimer = Timer(bottomBarAutoHideDuration, () {
+      if (_onHomePage) return;
       add(const BrowserBottomBarVisibilityChanged(false));
     });
   }
+
+  bool get _onHomePage => state.activeTab?.isHomePage ?? false;
 
   void _cancelAutoHideTimer() {
     _hideTimer?.cancel();
@@ -741,9 +746,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         _persistTabs();
       }
 
-      if (!newTab.isLoading) {
-        _scheduleAutoHideTimer();
-      }
+      _scheduleAutoHideTimer();
 
       _updateCurrentPageBookmarkStatus(emit, targetUrl: newTab.currentUrl);
       // No browser to show yet: a home-page tab has none, and one opened on a
@@ -909,9 +912,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         );
       }
 
-      if (!newTab.isLoading) {
-        _scheduleAutoHideTimer();
-      }
+      _scheduleAutoHideTimer();
 
       _updateCurrentPageBookmarkStatus(emit, targetUrl: newTab.currentUrl);
 
@@ -1200,6 +1201,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         : state.activeNormalTabIndex;
 
     final isHome = event.url == AppConstants.homepageUrl || event.url.isEmpty;
+    final wasHome = tabsList[index].isHomePage;
     final updatedTab = tabsList[index].copyWith(
       isHomePage: isHome,
       currentUrl: isHome ? '' : event.url,
@@ -1209,14 +1211,30 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     updatedTabs[index] = updatedTab;
 
     if (isPrivate) {
-      emit(state.copyWith(privateTabs: updatedTabs, isBottomBarVisible: true));
+      emit(state.copyWith(privateTabs: updatedTabs));
     } else {
-      emit(state.copyWith(normalTabs: updatedTabs, isBottomBarVisible: true));
+      emit(state.copyWith(normalTabs: updatedTabs));
       _persistTabs();
     }
 
-    if (state.mode == (isPrivate ? BrowserMode.private : BrowserMode.normal) &&
-        index == activeIndex) {
+    final isActive =
+        state.mode == (isPrivate ? BrowserMode.private : BrowserMode.normal) &&
+        index == activeIndex;
+
+    // The home page always shows the bottom bar; leaving it for a page hides
+    // the bar, leaving the page and its loading bar.
+    if (isActive && isHome != wasHome) {
+      if (isHome) {
+        _cancelAutoHideTimer();
+        if (!state.isBottomBarVisible) {
+          emit(state.copyWith(isBottomBarVisible: true));
+        }
+      } else {
+        add(const BrowserBottomBarVisibilityChanged(false));
+      }
+    }
+
+    if (isActive) {
       _updateCurrentPageBookmarkStatus(
         emit,
         targetUrl: isHome ? '' : event.url,
@@ -1367,14 +1385,11 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     final updatedTabs = List<BrowserTab>.from(tabsList);
     updatedTabs[index] = updatedTab;
 
-    if (state.activeTab?.id == event.tabId) {
-      _cancelAutoHideTimer();
-    }
-
+    // Loading leaves the bottom bar as it is, so the page stays full screen.
     if (isPrivate) {
-      emit(state.copyWith(privateTabs: updatedTabs, isBottomBarVisible: true));
+      emit(state.copyWith(privateTabs: updatedTabs));
     } else {
-      emit(state.copyWith(normalTabs: updatedTabs, isBottomBarVisible: true));
+      emit(state.copyWith(normalTabs: updatedTabs));
     }
   }
 
@@ -1393,14 +1408,10 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     updatedTabs[index] = updatedTab;
 
     if (isPrivate) {
-      emit(state.copyWith(privateTabs: updatedTabs, isBottomBarVisible: true));
+      emit(state.copyWith(privateTabs: updatedTabs));
     } else {
-      emit(state.copyWith(normalTabs: updatedTabs, isBottomBarVisible: true));
+      emit(state.copyWith(normalTabs: updatedTabs));
       _persistTabs();
-    }
-
-    if (state.activeTab?.id == event.tabId) {
-      _scheduleAutoHideTimer();
     }
   }
 
