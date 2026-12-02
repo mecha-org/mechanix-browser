@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mechanix_browser/core/utils/app_logger.dart';
 import 'package:mechanix_browser/core/utils/constants.dart';
+import 'package:mechanix_browser/core/utils/helpers.dart';
 import 'package:mechanix_browser/features/browser/bloc/download/browser_download.dart';
 import 'package:mechanix_browser/features/browser/bloc/download/download_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/permission/permission_bloc.dart';
@@ -1035,11 +1036,10 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
       String finalUrl = event.url.trim();
       if (finalUrl.isEmpty) return;
 
-      final isUri = Uri.tryParse(event.url.trim())?.isAbsolute;
       var transition = event.transition;
 
       /// check uri is correct or search
-      if (!isUri!) {
+      if (!isCompleteUrl(finalUrl)) {
         if (finalUrl.contains('.') && !finalUrl.contains(' ')) {
           finalUrl = '${AppConstants.defaultScheme}$finalUrl';
         } else {
@@ -1228,8 +1228,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         _historyRepository != null &&
         !isHome &&
         updatedTab.errorInfo == null) {
-      final parsedUri = Uri.tryParse(event.url.trim());
-      if (parsedUri == null || !parsedUri.isAbsolute) {
+      if (!isCompleteUrl(event.url)) {
         AppLogger.i(
           'Skipping history save for invalid/incorrect URL: ${event.url}',
         );
