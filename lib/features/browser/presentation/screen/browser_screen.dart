@@ -94,7 +94,11 @@ class _BrowserScreenState extends State<BrowserScreen> {
                 ),
                 // Positioned bottom bar; floats above the software keyboard
                 // while the address bar is being typed in.
-                Positioned(
+                // Animated so the bar glides with the keyboard instead of
+                // jumping when it opens or closes.
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
                   left: 0,
                   right: 0,
                   bottom: typingInAddressBar ? viewInsets.bottom : 0,
