@@ -89,7 +89,7 @@ void main() {
       );
 
       final gesture = await tester.startGesture(const Offset(200, 200), pointer: 1, kind: PointerDeviceKind.touch);
-      await gesture.moveBy(const Offset(0, -50));
+      await gesture.moveBy(const Offset(0, -100));
       await gesture.up();
 
       await tester.pumpAndSettle();
@@ -129,7 +129,7 @@ void main() {
       );
 
       final gesture = await tester.startGesture(const Offset(200, 200), pointer: 1, kind: PointerDeviceKind.touch);
-      await gesture.moveBy(const Offset(0, 50));
+      await gesture.moveBy(const Offset(0, 100));
       await gesture.up();
 
       await tester.pump();
@@ -256,7 +256,7 @@ void main() {
       expect(fakeBloc.addedEvents, isNot(contains(isA<BrowserBottomBarVisibilityChanged>())));
     });
 
-    testWidgets('page load completes -> bottom bar visible -> after 2 sec hidden',
+    testWidgets('page load completes -> bottom bar left as it is',
         (WidgetTester tester) async {
       await initializeWebviewManager(tester);
       final controller = await createInitializedController(tester);
@@ -274,15 +274,11 @@ void main() {
       fakeBloc.emit(fakeBloc.state.copyWith(
         normalTabs: [tab],
         activeNormalTabIndex: 0,
-        isBottomBarVisible: true,
+        isBottomBarVisible: false,
       ));
 
       fakeBloc.add(const BrowserLoadEnded(tabId: 'tab_1'));
       await tester.pump();
-
-      expect(fakeBloc.state.isBottomBarVisible, true);
-
-      await tester.pump(const Duration(seconds: 2));
       expect(fakeBloc.state.isBottomBarVisible, false);
     });
 
@@ -398,7 +394,7 @@ void main() {
       expect(fakeBloc.state.isBottomBarVisible, false);
     });
 
-    testWidgets('tab/navigation change -> stale timer cancelled',
+    testWidgets('page loading -> does not show or hold the bar',
         (WidgetTester tester) async {
       await initializeWebviewManager(tester);
       final controller = await createInitializedController(tester);
@@ -416,24 +412,56 @@ void main() {
       fakeBloc.emit(fakeBloc.state.copyWith(
         normalTabs: [tab],
         activeNormalTabIndex: 0,
+        isBottomBarVisible: false,
+      ));
+
+      // A tap shows the bar and starts the countdown...
+      fakeBloc.add(const BrowserBottomBarVisibilityChanged(true));
+      await tester.pump();
+      expect(fakeBloc.state.isBottomBarVisible, true);
+
+      // ...which a new load does not stop.
+      fakeBloc.add(const BrowserLoadStarted(tabId: 'tab_1'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(fakeBloc.state.isBottomBarVisible, false);
+
+      // Loading never brings the hidden bar back.
+      fakeBloc.add(const BrowserUrlChanged(tabId: 'tab_1', url: 'https://example.org'));
+      await tester.pump();
+      fakeBloc.add(const BrowserLoadEnded(tabId: 'tab_1'));
+      await tester.pump();
+      expect(fakeBloc.state.isBottomBarVisible, false);
+    });
+
+    testWidgets('home page -> bar stays; leaving it hides the bar',
+        (WidgetTester tester) async {
+      await initializeWebviewManager(tester);
+      final controller = await createInitializedController(tester);
+
+      final tab = BrowserTab(
+        id: 'tab_1',
+        controller: controller,
+        currentUrl: '',
+        title: '',
+        isHomePage: true,
+        isLoading: false,
+      );
+
+      final fakeBloc = FakeBrowserBloc();
+      fakeBloc.emit(fakeBloc.state.copyWith(
+        normalTabs: [tab],
+        activeNormalTabIndex: 0,
         isBottomBarVisible: true,
       ));
 
-      fakeBloc.add(const BrowserLoadEnded(tabId: 'tab_1'));
-      await tester.pump();
-
-      await tester.pump(const Duration(seconds: 1));
-
-      fakeBloc.add(const BrowserLoadStarted(tabId: 'tab_1'));
-      await tester.pump();
-
-      await tester.pump(const Duration(seconds: 2));
+      fakeBloc.add(const BrowserBottomBarVisibilityChanged(true));
+      await tester.pump(const Duration(seconds: 3));
       expect(fakeBloc.state.isBottomBarVisible, true);
 
-      fakeBloc.add(const BrowserLoadEnded(tabId: 'tab_1'));
+      fakeBloc.add(const BrowserUrlChanged(tabId: 'tab_1', url: 'https://example.org'));
       await tester.pump();
-
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
       expect(fakeBloc.state.isBottomBarVisible, false);
     });
 
