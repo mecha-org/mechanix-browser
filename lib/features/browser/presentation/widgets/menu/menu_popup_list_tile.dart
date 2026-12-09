@@ -5,7 +5,9 @@ class MenuPopupListTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final Widget? trailing;
-  final VoidCallback onTap;
+
+  /// Null shows the tile disabled.
+  final VoidCallback? onTap;
 
   const MenuPopupListTile({
     super.key,
@@ -30,6 +32,7 @@ class MenuPopupListTile extends StatelessWidget {
       hoverColor: colors.closeButtonBackground.withValues(alpha: 0.4),
       splashColor: colors.closeButtonBackground,
       onTap: onTap,
+      enabled: onTap != null,
     );
   }
 }

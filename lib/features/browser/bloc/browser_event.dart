@@ -39,6 +39,11 @@ class BrowserReloadRequested extends BrowserEvent {
   const BrowserReloadRequested();
 }
 
+/// Switches the active tab between the mobile and the desktop site.
+class BrowserDesktopSiteToggled extends BrowserEvent {
+  const BrowserDesktopSiteToggled();
+}
+
 class BrowserDevToolsRequested extends BrowserEvent {
   const BrowserDevToolsRequested();
 }

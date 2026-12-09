@@ -10,15 +10,11 @@ import 'menu_popup_list_tile.dart';
 
 class BrowserMenuListSection extends StatelessWidget {
   final BrowserState state;
-  final bool isDesktopSite;
-  final ValueChanged<bool> onToggleDesktopSite;
   final VoidCallback hideMenu; // hide pop up menu
 
   const BrowserMenuListSection({
     super.key,
     required this.state,
-    required this.isDesktopSite,
-    required this.onToggleDesktopSite,
     required this.hideMenu,
   });
 
@@ -72,8 +68,9 @@ class BrowserMenuListSection extends StatelessWidget {
     }
   }
 
-  void _handleToggleDesktopSite() {
-    onToggleDesktopSite(!isDesktopSite);
+  void _handleToggleDesktopSite(BuildContext context) {
+    hideMenu();
+    context.read<BrowserBloc>().add(const BrowserDesktopSiteToggled());
   }
 
   @override
@@ -81,6 +78,13 @@ class BrowserMenuListSection extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.extension<AppColorsExtension>()!;
     final l10n = AppLocalizations.of(context)!;
+    final activeTab = state.activeTab;
+    final isDesktopSite = activeTab?.isDesktopSite ?? false;
+    // Only a loaded page can switch; the home page has no site to ask.
+    final canToggleDesktopSite =
+        activeTab != null &&
+        !activeTab.isHomePage &&
+        activeTab.controller.value;
 
     return Flexible(
       child: SingleChildScrollView(
@@ -132,11 +136,13 @@ class BrowserMenuListSection extends StatelessWidget {
                 value: isDesktopSite,
                 activeColor: colors.accentActive,
                 checkColor: colors.searchBarText,
-                onChanged: (val) {
-                  onToggleDesktopSite(val ?? false);
-                },
+                onChanged: canToggleDesktopSite
+                    ? (_) => _handleToggleDesktopSite(context)
+                    : null,
               ),
-              onTap: _handleToggleDesktopSite,
+              onTap: canToggleDesktopSite
+                  ? () => _handleToggleDesktopSite(context)
+                  : null,
             ),
             MenuPopupListTile(
               icon: Icons.developer_mode_outlined,

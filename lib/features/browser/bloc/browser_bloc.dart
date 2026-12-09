@@ -127,6 +127,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     on<BrowserGoBackRequested>(_onGoBack);
     on<BrowserGoForwardRequested>(_onGoForward);
     on<BrowserReloadRequested>(_onReload);
+    on<BrowserDesktopSiteToggled>(_onDesktopSiteToggled);
     on<BrowserGoHomeRequested>(_onGoHome);
     on<BrowserUrlChanged>(_onUrlChanged);
     on<BrowserTitleChanged>(_onTitleChanged);
@@ -746,7 +747,10 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         _persistTabs();
       }
 
-      _scheduleAutoHideTimer();
+      // A loading tab keeps the bar up; the auto-hide starts when it ends.
+      if (!newTab.isLoading) {
+        _scheduleAutoHideTimer();
+      }
 
       _updateCurrentPageBookmarkStatus(emit, targetUrl: newTab.currentUrl);
       // No browser to show yet: a home-page tab has none, and one opened on a
@@ -912,7 +916,10 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         );
       }
 
-      _scheduleAutoHideTimer();
+      // A loading tab keeps the bar up; the auto-hide starts when it ends.
+      if (!newTab.isLoading) {
+        _scheduleAutoHideTimer();
+      }
 
       _updateCurrentPageBookmarkStatus(emit, targetUrl: newTab.currentUrl);
 
@@ -1125,6 +1132,43 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     }
   }
 
+  /// Switches the active tab between the mobile and the desktop site; the
+  /// webview loads the page again with the new user agent.
+  Future<void> _onDesktopSiteToggled(
+    BrowserDesktopSiteToggled event,
+    Emitter<BrowserState> emit,
+  ) async {
+    try {
+      final activeTab = state.activeTab;
+      if (activeTab == null ||
+          activeTab.isHomePage ||
+          !activeTab.controller.value) {
+        return;
+      }
+      final desktop = !activeTab.isDesktopSite;
+      _pendingTransitions[activeTab.id] = PageTransition.reload;
+      await activeTab.controller.setDesktopMode(desktop);
+
+      var isPrivate = false;
+      var index = state.normalTabs.indexWhere((t) => t.id == activeTab.id);
+      if (index == -1) {
+        index = state.privateTabs.indexWhere((t) => t.id == activeTab.id);
+        isPrivate = true;
+      }
+      if (index == -1) return;
+      final tabsList = isPrivate ? state.privateTabs : state.normalTabs;
+      final updatedTabs = List<BrowserTab>.from(tabsList);
+      updatedTabs[index] = tabsList[index].copyWith(isDesktopSite: desktop);
+      emit(
+        isPrivate
+            ? state.copyWith(privateTabs: updatedTabs)
+            : state.copyWith(normalTabs: updatedTabs),
+      );
+    } catch (e, stackTrace) {
+      AppLogger.e("Error switching desktop site", error: e, stack: stackTrace);
+    }
+  }
+
   Future<void> _onDevTools(
     BrowserDevToolsRequested event,
     Emitter<BrowserState> emit,
@@ -1221,16 +1265,12 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         state.mode == (isPrivate ? BrowserMode.private : BrowserMode.normal) &&
         index == activeIndex;
 
-    // The home page always shows the bottom bar; leaving it for a page hides
-    // the bar, leaving the page and its loading bar.
-    if (isActive && isHome != wasHome) {
-      if (isHome) {
-        _cancelAutoHideTimer();
-        if (!state.isBottomBarVisible) {
-          emit(state.copyWith(isBottomBarVisible: true));
-        }
-      } else {
-        add(const BrowserBottomBarVisibilityChanged(false));
+    // The home page always shows the bottom bar. Leaving it for a page keeps
+    // the bar up while the page loads (see _onLoadStarted).
+    if (isActive && isHome && !wasHome) {
+      _cancelAutoHideTimer();
+      if (!state.isBottomBarVisible) {
+        emit(state.copyWith(isBottomBarVisible: true));
       }
     }
 
@@ -1385,11 +1425,26 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     final updatedTabs = List<BrowserTab>.from(tabsList);
     updatedTabs[index] = updatedTab;
 
-    // Loading leaves the bottom bar as it is, so the page stays full screen.
+    // The active tab shows the bottom bar while it loads, with the address
+    // and the loading bar; it hides again after the load (_onLoadEnded).
+    final isActive = state.activeTab?.id == event.tabId;
+    if (isActive) {
+      _cancelAutoHideTimer();
+    }
     if (isPrivate) {
-      emit(state.copyWith(privateTabs: updatedTabs));
+      emit(
+        state.copyWith(
+          privateTabs: updatedTabs,
+          isBottomBarVisible: isActive ? true : null,
+        ),
+      );
     } else {
-      emit(state.copyWith(normalTabs: updatedTabs));
+      emit(
+        state.copyWith(
+          normalTabs: updatedTabs,
+          isBottomBarVisible: isActive ? true : null,
+        ),
+      );
     }
   }
 
@@ -1412,6 +1467,10 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     } else {
       emit(state.copyWith(normalTabs: updatedTabs));
       _persistTabs();
+    }
+
+    if (state.activeTab?.id == event.tabId) {
+      _scheduleAutoHideTimer();
     }
   }
 
