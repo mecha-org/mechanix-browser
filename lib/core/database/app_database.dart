@@ -125,7 +125,40 @@ class Tabs extends Table {
   BoolColumn get isActive => boolean()();
 }
 
-@DriftDatabase(tables: [Urls, Visits, Downloads, Tabs], views: [HistoryEntries])
+/// One row per site icon (Chromium's `favicons` with its one bitmap): the
+/// image a page's `<link rel=icon>` (or `/favicon.ico`) pointed to, as PNG.
+@DataClassName('FaviconRow')
+class Favicons extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get iconUrl => text().unique()();
+
+  /// PNG data, at the display's scale.
+  BlobColumn get image => blob()();
+  IntColumn get width => integer()();
+  IntColumn get height => integer()();
+  IntColumn get lastUpdated => integer()();
+}
+
+/// The icon each page shows (Chromium's `icon_mapping`). Keyed by page URL,
+/// not by history row, so bookmarks keep their icons when history goes.
+@DataClassName('IconMapping')
+@TableIndex(name: 'icon_mapping_icon_id', columns: {#iconId})
+class IconMappings extends Table {
+  @override
+  String get tableName => 'icon_mapping';
+
+  TextColumn get pageUrl => text()();
+  IntColumn get iconId =>
+      integer().references(Favicons, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column> get primaryKey => {pageUrl};
+}
+
+@DriftDatabase(
+  tables: [Urls, Visits, Downloads, Tabs, Favicons, IconMappings],
+  views: [HistoryEntries],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -149,7 +182,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump on every schema change and add the matching step to [migration].
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -159,6 +192,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) await m.createIndex(visitsRedirectSource);
       // v3 dropped tabs.screenshot; rebuild the table without it.
       if (from < 3) await m.alterTable(TableMigration(tabs));
+      // v4 added site icons.
+      if (from < 4) {
+        await m.createTable(favicons);
+        await m.createTable(iconMappings);
+        await m.createIndex(iconMappingIconId);
+      }
     },
     // SQLite leaves foreign keys off per connection; visits rely on them for
     // ON DELETE CASCADE / SET NULL.

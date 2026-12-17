@@ -13,6 +13,7 @@ import 'package:mechanix_browser/features/browser/bloc/browser_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/download/download_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/history/history_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/permission/permission_bloc.dart';
+import 'package:mechanix_browser/features/browser/data/repositories/favicon_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository_impl.dart';
 import 'package:mechanix_browser/l10n/app_localizations.dart';
@@ -49,6 +50,7 @@ class _MyAppState extends State<MyApp> {
   late final DownloadBloc _downloadBloc;
   late final HistoryBloc _historyBloc;
   late final PermissionBloc _permissionBloc;
+  late final FaviconRepository _faviconRepository;
 
   @override
   void initState() {
@@ -58,13 +60,18 @@ class _MyAppState extends State<MyApp> {
     )..add(const DownloadInitializeRequested());
 
     _permissionBloc = PermissionBloc();
+    _faviconRepository = FaviconRepository();
 
     _browserBloc = BrowserBloc(
       downloadBloc: _downloadBloc,
       permissionBloc: _permissionBloc,
+      faviconRepository: _faviconRepository,
     );
 
-    _historyBloc = HistoryBloc(repository: HistoryRepositoryImpl());
+    _historyBloc = HistoryBloc(
+      repository: HistoryRepositoryImpl(),
+      faviconRepository: _faviconRepository,
+    );
 
     if (widget.initialUrl != null && widget.initialUrl!.isNotEmpty) {
       _browserBloc.add(BrowserNewTabRequested(initialUrl: widget.initialUrl));
@@ -115,6 +122,7 @@ class _MyAppState extends State<MyApp> {
         RepositoryProvider<DownloadRepository>(
           create: (context) => DownloadRepositoryImpl(),
         ),
+        RepositoryProvider<FaviconRepository>.value(value: _faviconRepository),
       ],
       child: MultiBlocProvider(
         providers: [

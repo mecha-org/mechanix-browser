@@ -11,6 +11,7 @@ import 'package:mechanix_browser/features/browser/bloc/browser_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/history/history_bloc.dart';
 import 'package:mechanix_browser/features/browser/data/models/bookmark.dart';
 import 'package:mechanix_browser/features/browser/data/models/browser_history.dart';
+import 'package:mechanix_browser/features/browser/data/repositories/favicon_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository_impl.dart';
 import 'package:mechanix_browser/features/browser/presentation/screen/bookmarks_screen.dart';
 import 'package:mechanix_browser/features/browser/presentation/screen/history_screen.dart';
@@ -35,15 +36,22 @@ class SeededBrowserBloc extends BrowserBloc {
   }
 }
 
-Widget app(Widget home, List<BlocProvider> providers) => MultiBlocProvider(
-  providers: providers,
-  child: MaterialApp(
-    theme: AppTheme.dark,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: home,
-  ),
-);
+/// Site icons for the screens; none are stored in these tests.
+late FaviconRepository favicons;
+
+Widget app(Widget home, List<BlocProvider> providers) =>
+    RepositoryProvider<FaviconRepository>.value(
+      value: favicons,
+      child: MultiBlocProvider(
+        providers: providers,
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: home,
+        ),
+      ),
+    );
 
 void main() {
   late AppDatabase db;
@@ -52,6 +60,7 @@ void main() {
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
     repository = HistoryRepositoryImpl(db: db);
+    favicons = FaviconRepository(db: db, isBookmarked: (_) => false);
   });
   tearDown(() => db.close());
 

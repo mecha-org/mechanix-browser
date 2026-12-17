@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mechanix_browser/core/utils/app_theme.dart';
+import 'package:mechanix_browser/features/browser/presentation/widgets/site_icon.dart';
 import 'package:mechanix_browser/features/browser/data/models/browser_history.dart';
 import 'package:mechanix_browser/l10n/app_localizations.dart';
 
@@ -52,11 +53,15 @@ class HistoryListItem extends StatelessWidget {
                 border: Border.all(color: colors.dividerColor, width: 1),
               ),
               alignment: Alignment.center,
-              child: Text(
-                initial,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
+              child: SiteIcon(
+                pageUrl: item.url,
+                size: 24,
+                fallback: Text(
+                  initial,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),

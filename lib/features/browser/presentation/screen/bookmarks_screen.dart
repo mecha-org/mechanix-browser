@@ -150,6 +150,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                       controller: _highlight,
                       index: index,
                       child: BookmarkTile(
+                        pageUrl: fav.url,
                         icon: Icons.star_rounded,
                         iconColor: const Color(0xFF4A90E2),
                         title:
@@ -230,6 +231,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                       controller: _highlight,
                       index: favorites.length + index,
                       child: BookmarkTile(
+                        pageUrl: bm.url,
                         icon: Icons.bookmark_outline_rounded,
                         iconColor: colors.textSecondary,
                         title: (bm.title != null && bm.title!.trim().isNotEmpty)
