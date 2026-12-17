@@ -441,6 +441,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissionNotNow => 'Not now';
 
   @override
+  String appPromptTitle(String app) {
+    return 'Open in $app?';
+  }
+
+  @override
+  String get appPromptOpenApp => 'Open app';
+
+  @override
+  String get appPromptContinueInBrowser => 'Continue in browser';
+
+  @override
   String get permissionPromptPrivateNote => 'In private mode, this choice is forgotten when you close this tab.';
 
   @override

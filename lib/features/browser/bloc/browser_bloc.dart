@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mechanix_browser/core/services/external_app_resolver.dart';
 import 'package:mechanix_browser/core/utils/app_logger.dart';
 import 'package:mechanix_browser/core/utils/constants.dart';
 import 'package:mechanix_browser/core/utils/helpers.dart';
@@ -30,6 +31,9 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
 
   /// Receives camera/mic/location/... requests from every tab's webview.
   final PermissionBloc? permissionBloc;
+
+  /// Finds apps for the `intent:` links pages send.
+  final ExternalAppResolver appResolver;
 
   /// Repository managing local browser history persistency.
   HistoryRepository? _historyRepository;
@@ -118,6 +122,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
   BrowserBloc({
     this.downloadBloc,
     this.permissionBloc,
+    this.appResolver = const NoExternalAppResolver(),
     this._historyRepository,
     this._tabRepository,
     this._bookmarkRepository,
@@ -150,6 +155,69 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     on<BrowserBottomBarVisibilityChanged>(_onBottomBarVisibilityChanged);
     on<BrowserWasHiddenRequested>(_onWasHidden);
     on<BrowserLoadErrorOccurred>(_onLoadErrorOccurred);
+    on<BrowserIntentNavigated>(_onIntentNavigated);
+    on<BrowserAppPromptDecided>(_onAppPromptDecided);
+  }
+
+  /// Tabs showing a page loaded as an intent's web fallback, until the user
+  /// starts another navigation in them. Like Chrome, an intent such a page
+  /// fires on its own is not followed: Google Maps' fallback page carries the
+  /// same app redirect, which would bounce the tab between page and intent.
+  final _intentFallbackTabs = <String>{};
+
+  /// Like Chrome on Android: an installed app is offered only when a tap
+  /// started the navigation (pages also redirect to intents on load);
+  /// otherwise, or with no app, the tab continues on the web.
+  Future<void> _onIntentNavigated(
+    BrowserIntentNavigated event,
+    Emitter<BrowserState> emit,
+  ) async {
+    final request = event.request;
+    AppLogger.i('Intent navigation: $request');
+    if (!request.userGesture && _intentFallbackTabs.contains(event.tabId)) {
+      return;
+    }
+    if (request.userGesture) {
+      final app = await appResolver.find(request);
+      if (app != null) {
+        emit(
+          state.copyWith(
+            appPrompt: AppPrompt(
+              tabId: event.tabId,
+              controller: event.controller,
+              request: request,
+              app: app,
+            ),
+          ),
+        );
+        return;
+      }
+    }
+    await _continueIntentOnWeb(event.tabId, event.controller, request);
+  }
+
+  Future<void> _onAppPromptDecided(
+    BrowserAppPromptDecided event,
+    Emitter<BrowserState> emit,
+  ) async {
+    final prompt = state.appPrompt;
+    if (prompt == null) return;
+    emit(state.copyWith(clearAppPrompt: true));
+    if (event.openApp && await appResolver.open(prompt.app, prompt.request)) {
+      return;
+    }
+    await _continueIntentOnWeb(prompt.tabId, prompt.controller, prompt.request);
+  }
+
+  /// Loads the intent's web page. With none, the tab stays where it is.
+  Future<void> _continueIntentOnWeb(
+    String tabId,
+    WebViewController controller,
+    WebviewIntentRequest request,
+  ) async {
+    if (request.fallbackUrl.isEmpty || !controller.value) return;
+    _intentFallbackTabs.add(tabId);
+    await controller.loadUrl(request.fallbackUrl);
   }
 
   /// Ids of tabs whose browser is being created.
@@ -321,6 +389,11 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
             request: request,
             isPrivate: isPrivate,
           ),
+        );
+      },
+      onIntentNavigation: (c, request) {
+        add(
+          BrowserIntentNavigated(tabId: tabId, controller: c, request: request),
         );
       },
       onPermissionDismissed: (c, requestId, isMedia) {
@@ -777,6 +850,10 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
       if (index == -1) return;
       final tabToClose = tabsList[index];
       _pullToRefreshTabs.remove(tabId);
+      _intentFallbackTabs.remove(tabId);
+      if (state.appPrompt?.tabId == tabId) {
+        emit(state.copyWith(clearAppPrompt: true));
+      }
 
       /// If only one tab remains in that list
       if (tabsList.length == 1) {
@@ -1231,6 +1308,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     Emitter<BrowserState> emit,
   ) async {
     final pendingTransition = _pendingTransitions.remove(event.tabId);
+    if (pendingTransition != null) _intentFallbackTabs.remove(event.tabId);
     int index = state.normalTabs.indexWhere((t) => t.id == event.tabId);
     bool isPrivate = false;
     if (index == -1) {

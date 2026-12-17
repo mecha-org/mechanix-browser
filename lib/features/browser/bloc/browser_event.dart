@@ -227,3 +227,28 @@ class BrowserLoadErrorOccurred extends BrowserEvent {
       ];
 }
 
+
+/// A page in tab [tabId] navigated to an Android `intent:` link.
+class BrowserIntentNavigated extends BrowserEvent {
+  final String tabId;
+  final WebViewController controller;
+  final WebviewIntentRequest request;
+
+  const BrowserIntentNavigated({
+    required this.tabId,
+    required this.controller,
+    required this.request,
+  });
+
+  @override
+  List<Object?> get props => [tabId, controller, request];
+}
+
+/// The user answered the "Open in app?" prompt.
+class BrowserAppPromptDecided extends BrowserEvent {
+  final bool openApp;
+  const BrowserAppPromptDecided({required this.openApp});
+
+  @override
+  List<Object?> get props => [openApp];
+}

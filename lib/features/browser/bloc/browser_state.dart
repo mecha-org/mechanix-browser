@@ -2,6 +2,25 @@ part of 'browser_bloc.dart';
 
 enum BrowserMode { normal, private }
 
+/// An `intent:` link that an installed [app] can open, waiting for the user
+/// to choose between the app and the web.
+class AppPrompt extends Equatable {
+  final String tabId;
+  final WebViewController controller;
+  final WebviewIntentRequest request;
+  final ExternalApp app;
+
+  const AppPrompt({
+    required this.tabId,
+    required this.controller,
+    required this.request,
+    required this.app,
+  });
+
+  @override
+  List<Object?> get props => [tabId, controller, request, app.id];
+}
+
 class BrowserState extends Equatable {
   final bool isInitialized;
   final List<BrowserTab> normalTabs;
@@ -16,6 +35,9 @@ class BrowserState extends Equatable {
   final bool isCurrentUrlBookmarked;
   final bool isBottomBarVisible;
 
+  /// The pending "Open in app?" prompt, if any.
+  final AppPrompt? appPrompt;
+
   const BrowserState({
     required this.isInitialized,
     required this.normalTabs,
@@ -29,6 +51,7 @@ class BrowserState extends Equatable {
     required this.bookmarks,
     required this.isCurrentUrlBookmarked,
     required this.isBottomBarVisible,
+    this.appPrompt,
   });
 
   const BrowserState.initial()
@@ -43,7 +66,8 @@ class BrowserState extends Equatable {
         favorites = const [],
         bookmarks = const [],
         isCurrentUrlBookmarked = false,
-        isBottomBarVisible = true;
+        isBottomBarVisible = true,
+        appPrompt = null;
 
   List<BrowserTab> get tabs =>
       mode == BrowserMode.normal ? normalTabs : privateTabs;
@@ -73,6 +97,8 @@ class BrowserState extends Equatable {
     List<Bookmark>? bookmarks,
     bool? isCurrentUrlBookmarked,
     bool? isBottomBarVisible,
+    AppPrompt? appPrompt,
+    bool clearAppPrompt = false,
   }) {
     return BrowserState(
       isInitialized: isInitialized ?? this.isInitialized,
@@ -90,6 +116,7 @@ class BrowserState extends Equatable {
       isCurrentUrlBookmarked:
           isCurrentUrlBookmarked ?? this.isCurrentUrlBookmarked,
       isBottomBarVisible: isBottomBarVisible ?? this.isBottomBarVisible,
+      appPrompt: clearAppPrompt ? null : appPrompt ?? this.appPrompt,
     );
   }
 
@@ -107,5 +134,6 @@ class BrowserState extends Equatable {
         bookmarks,
         isCurrentUrlBookmarked,
         isBottomBarVisible,
+        appPrompt,
       ];
 }
