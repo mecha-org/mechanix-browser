@@ -897,6 +897,24 @@ abstract class AppLocalizations {
   /// **'Not now'**
   String get permissionNotNow;
 
+  /// Title of the prompt offering to open a link in an installed app
+  ///
+  /// In en, this message translates to:
+  /// **'Open in {app}?'**
+  String appPromptTitle(String app);
+
+  /// Button that opens the link in the installed app
+  ///
+  /// In en, this message translates to:
+  /// **'Open app'**
+  String get appPromptOpenApp;
+
+  /// Button that keeps the link in the browser instead of the app
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in browser'**
+  String get appPromptContinueInBrowser;
+
   /// Note shown on the permission prompt in private tabs
   ///
   /// In en, this message translates to:

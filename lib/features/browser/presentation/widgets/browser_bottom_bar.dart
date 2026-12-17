@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mechanix_browser/core/utils/app_theme.dart';
+import 'package:mechanix_browser/core/utils/helpers.dart';
 import 'package:mechanix_browser/features/browser/bloc/browser_bloc.dart';
 import 'package:mechanix_browser/features/browser/presentation/widgets/bottom_bar/browser_bottom_actions.dart';
 import 'package:mechanix_browser/features/browser/presentation/widgets/bottom_bar/browser_search_input.dart';
@@ -138,13 +139,22 @@ class _BrowserBottomBarState extends State<BrowserBottomBar> {
   /// Loads [item] (a tapped suggestion, or the highlighted one on Enter).
   void _openSuggestion(BrowserHistory item) {
     final bloc = context.read<BrowserBloc>();
-    final isUri = Uri.tryParse(item.url)?.isAbsolute ?? false;
+    final isUri = isCompleteUrl(item.url);
     final target = isUri ? item.url : item.title;
     _textController.text = target;
     bloc.add(BrowserUrlLoadRequested(target));
     bloc.add(const BrowserSearchQueryChanged(''));
+    _closeAfterSubmit();
+  }
+
+  /// Closes the address bar after a URL was submitted and hides the bottom
+  /// bar right away, leaving the page and its loading bar.
+  void _closeAfterSubmit() {
     _hideOverlay();
     _focusNode.unfocus();
+    context.read<BrowserBloc>().add(
+      const BrowserBottomBarVisibilityChanged(false),
+    );
   }
 
   void _hideOverlay() {
@@ -311,8 +321,7 @@ class _BrowserBottomBarState extends State<BrowserBottomBar> {
                           }
                           bloc.add(BrowserUrlLoadRequested(url));
                           bloc.add(const BrowserSearchQueryChanged(''));
-                          _hideOverlay();
-                          _focusNode.unfocus();
+                          _closeAfterSubmit();
                         },
                       ),
                     ),

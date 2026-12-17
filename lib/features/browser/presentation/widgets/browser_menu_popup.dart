@@ -22,14 +22,6 @@ class BrowserMenuPopupContent extends StatefulWidget {
 }
 
 class _BrowserMenuPopupContentState extends State<BrowserMenuPopupContent> {
-  bool isDesktopSite = false;
-
-  void _toggleDesktopSite(bool newValue) {
-    setState(() {
-      isDesktopSite = newValue;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -55,12 +47,7 @@ class _BrowserMenuPopupContentState extends State<BrowserMenuPopupContent> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              BrowserMenuListSection(
-                state: state,
-                isDesktopSite: isDesktopSite,
-                onToggleDesktopSite: _toggleDesktopSite,
-                hideMenu: widget.hideMenu,
-              ),
+              BrowserMenuListSection(state: state, hideMenu: widget.hideMenu),
               Divider(color: colors.panelBorder, height: 1, thickness: 1),
               BrowserMenuBottomBar(
                 state: state,
