@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mechanix_browser/core/services/external_app_resolver.dart';
+import 'package:mechanix_browser/core/services/favicon_fetcher.dart';
 import 'package:mechanix_browser/core/utils/app_logger.dart';
 import 'package:mechanix_browser/core/utils/constants.dart';
 import 'package:mechanix_browser/core/utils/helpers.dart';
@@ -18,6 +19,7 @@ import 'package:mechanix_browser/features/browser/data/models/browser_tab.dart';
 import 'package:mechanix_browser/features/browser/data/models/page_transition.dart';
 import 'package:mechanix_browser/features/browser/data/models/tab_entity.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/bookmark_repository.dart';
+import 'package:mechanix_browser/features/browser/data/repositories/favicon_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository_impl.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/tab_repository.dart';
@@ -43,6 +45,12 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
   /// without one is a link click or a redirect.
   final _pendingTransitions = <String, PageTransition>{};
 
+  /// The URLs each tab's current user navigation was asked to load (as
+  /// typed or saved, and fixed up), before any redirects. Like Chromium, a
+  /// page's icon is also stored for them, so a favorite saved as
+  /// `google.com` shows the icon of `https://www.google.com/`.
+  final _navigationStarts = <String, List<String>>{};
+
   /// The last history visit recorded in each tab.
   final _lastVisits = <String, _TabVisit>{};
 
@@ -58,6 +66,12 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
 
   /// Repository managing local tabs persistency.
   TabRepository? _tabRepository;
+
+  /// Site icons of visited and bookmarked pages.
+  FaviconRepository? _faviconRepository;
+
+  /// Fetches the icons normal tabs report into [_faviconRepository].
+  FaviconFetcher? _faviconFetcher;
 
   /// The newest tab list not yet handed to [_tabRepository], and the write in
   /// progress, if any. See [_persistTabs].
@@ -126,6 +140,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     this._historyRepository,
     this._tabRepository,
     this._bookmarkRepository,
+    this._faviconRepository,
   }) : super(BrowserState.initial()) {
     on<BrowserInitialized>(_onInitialized);
     on<BrowserUrlLoadRequested>(_onUrlLoadRequested);
@@ -408,6 +423,10 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
       onTitleChanged: (t) {
         add(BrowserTitleChanged(tabId: tabId, title: t));
       },
+      onFaviconUrlChanged: (iconUrls) {
+        // Like history, private tabs leave no icons behind.
+        if (!isPrivate) _fetchFavicon(tabId, controller, iconUrls);
+      },
       onUrlChanged: (url) {
         add(BrowserUrlChanged(tabId: tabId, url: url));
         controller.setJavaScriptChannels(jsChannels);
@@ -573,6 +592,8 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
       _historyRepository ??= HistoryRepositoryImpl();
       _bookmarkRepository ??= BookmarkRepository();
       _tabRepository ??= TabRepository();
+      _faviconRepository ??= FaviconRepository();
+      _faviconFetcher ??= FaviconFetcher(_faviconRepository!);
 
       await WebviewManager().initialize(
         userAgent: AppConstants.defaultUserAgent,
@@ -698,12 +719,13 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     try {
       if (_bookmarkRepository == null) return;
 
+      final url = event.url.trim();
       final bookmark = Bookmark.create(
-        url: event.url.trim(),
+        // Stored as it would load: `mecha.so` as `https://mecha.so`.
+        url: _fixupTypedUrl(url) ?? url,
         title: event.label != null && event.label!.isNotEmpty
             ? event.label!.trim()
             : null,
-        iconUrl: event.url,
         timestamp: DateTime.now().millisecondsSinceEpoch,
         type: event.type,
       );
@@ -725,6 +747,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
 
       _bookmarkRepository!.remove(event.id);
       _refreshFullBookmarksAndFavorites(emit);
+      unawaited(_deleteUnusedFavicons());
     } catch (e, stackTrace) {
       AppLogger.e("Error removing bookmark", error: e, stack: stackTrace);
     }
@@ -744,6 +767,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
       final isAlreadyBookmarked = _bookmarkRepository!.isBookmarked(url);
       if (isAlreadyBookmarked) {
         _bookmarkRepository!.removeByUrlAndType(url, BookmarkType.bookmark);
+        unawaited(_deleteUnusedFavicons());
       } else {
         final bookmark = Bookmark.create(
           url: url,
@@ -851,6 +875,8 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
       final tabToClose = tabsList[index];
       _pullToRefreshTabs.remove(tabId);
       _intentFallbackTabs.remove(tabId);
+      _faviconFetcher?.cancel(tabId);
+      _navigationStarts.remove(tabId);
       if (state.appPrompt?.tabId == tabId) {
         emit(state.copyWith(clearAppPrompt: true));
       }
@@ -1118,24 +1144,27 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     try {
       if (!state.isInitialized || state.activeTab == null) return;
 
-      String finalUrl = event.url.trim();
-      if (finalUrl.isEmpty) return;
+      final requested = event.url.trim();
+      if (requested.isEmpty) return;
 
       var transition = event.transition;
 
       /// check uri is correct or search
-      if (!isCompleteUrl(finalUrl)) {
-        if (finalUrl.contains('.') && !finalUrl.contains(' ')) {
-          finalUrl = '${AppConstants.defaultScheme}$finalUrl';
-        } else {
-          finalUrl =
-              '${AppConstants.searchUrlPrefix}${Uri.encodeComponent(finalUrl)}';
-          transition = PageTransition.generated;
-        }
+      var finalUrl = _fixupTypedUrl(requested);
+      if (finalUrl == null) {
+        finalUrl =
+            '${AppConstants.searchUrlPrefix}${Uri.encodeComponent(requested)}';
+        transition = PageTransition.generated;
       }
 
       final activeTab = state.activeTab!;
-      _pendingTransitions[activeTab.id] = transition;
+      _beginNavigation(
+        activeTab.id,
+        transition,
+        startUrls: transition == PageTransition.generated
+            ? const []
+            : {requested, finalUrl}.toList(),
+      );
       final updatedTab = activeTab.copyWith(
         isHomePage: false,
         currentUrl: finalUrl,
@@ -1171,7 +1200,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     try {
       final activeTab = state.activeTab;
       if (activeTab != null && activeTab.controller.value) {
-        _pendingTransitions[activeTab.id] = PageTransition.link;
+        _beginNavigation(activeTab.id, PageTransition.link);
         await activeTab.controller.goBack();
       }
     } catch (e, stackTrace) {
@@ -1186,7 +1215,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     try {
       final activeTab = state.activeTab;
       if (activeTab != null && activeTab.controller.value) {
-        _pendingTransitions[activeTab.id] = PageTransition.link;
+        _beginNavigation(activeTab.id, PageTransition.link);
         await activeTab.controller.goForward();
       }
     } catch (e, stackTrace) {
@@ -1201,7 +1230,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     try {
       final activeTab = state.activeTab;
       if (activeTab != null && activeTab.controller.value) {
-        _pendingTransitions[activeTab.id] = PageTransition.reload;
+        _beginNavigation(activeTab.id, PageTransition.reload);
         await activeTab.controller.reload();
       }
     } catch (e, stackTrace) {
@@ -1223,7 +1252,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         return;
       }
       final desktop = !activeTab.isDesktopSite;
-      _pendingTransitions[activeTab.id] = PageTransition.reload;
+      _beginNavigation(activeTab.id, PageTransition.reload);
       await activeTab.controller.setDesktopMode(desktop);
 
       var isPrivate = false;
@@ -1370,8 +1399,19 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
         );
         return;
       }
+      if (pendingTransition == null && !_isRedirectSoon(event.tabId)) {
+        _navigationStarts.remove(event.tabId);
+      }
       await _recordVisit(event.tabId, event.url, pendingTransition);
     }
+  }
+
+  /// Whether a URL change in [tabId] now, not started by the user, is a
+  /// redirect of the previous one (see [_recordVisit]).
+  bool _isRedirectSoon(String tabId) {
+    final previous = _lastVisits[tabId];
+    return previous != null &&
+        DateTime.now().difference(previous.time) < _redirectWindow;
   }
 
   /// Records a history visit to [url] in [tabId].
@@ -1417,12 +1457,77 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
     }
   }
 
+  /// Records that the user started a navigation in [tabId]: how (for
+  /// history) and from which URLs (for icons).
+  void _beginNavigation(
+    String tabId,
+    PageTransition transition, {
+    List<String> startUrls = const [],
+  }) {
+    _pendingTransitions[tabId] = transition;
+    if (startUrls.isEmpty) {
+      _navigationStarts.remove(tabId);
+    } else {
+      _navigationStarts[tabId] = startUrls;
+    }
+  }
+
+  /// [input] as a web URL: as is when complete, with the default scheme when
+  /// it looks like a host (`mecha.so`), else null (a search).
+  static String? _fixupTypedUrl(String input) {
+    if (isCompleteUrl(input)) return input;
+    if (input.contains('.') && !input.contains(' ')) {
+      return '${AppConstants.defaultScheme}$input';
+    }
+    return null;
+  }
+
+  /// Stores the icon the page in normal tab [tabId] reports.
+  void _fetchFavicon(
+    String tabId,
+    WebViewController controller,
+    List<String> iconUrls,
+  ) {
+    final fetcher = _faviconFetcher;
+    final tab = state.normalTabs.where((t) => t.id == tabId).firstOrNull;
+    if (fetcher == null ||
+        tab == null ||
+        tab.isHomePage ||
+        tab.errorInfo != null ||
+        tab.currentUrl.isEmpty) {
+      return;
+    }
+    unawaited(
+      fetcher.fetch(
+        key: tabId,
+        pageUrl: tab.currentUrl,
+        alsoFor: _navigationStarts[tabId] ?? const [],
+        iconUrls: iconUrls,
+        download: (iconUrl, {required maxSize}) => controller.downloadImage(
+          iconUrl,
+          isFavicon: true,
+          maxSize: maxSize,
+        ),
+      ),
+    );
+  }
+
+  /// Drops the icons of pages no longer in history or bookmarks.
+  Future<void> _deleteUnusedFavicons() async {
+    try {
+      await _faviconRepository?.deleteUnused();
+    } catch (e, stackTrace) {
+      AppLogger.e('Error deleting unused icons', error: e, stack: stackTrace);
+    }
+  }
+
   /// Deletes visits older than [AppConstants.historyRetention].
   Future<void> _expireOldHistory() async {
     try {
       final cutoff = DateTime.now().subtract(AppConstants.historyRetention);
       final expired = await _historyRepository!.expireVisitsBefore(cutoff);
       if (expired > 0) AppLogger.i('Expired $expired old history visits');
+      await _deleteUnusedFavicons();
     } catch (e, stackTrace) {
       AppLogger.e('Error expiring history', error: e, stack: stackTrace);
     }

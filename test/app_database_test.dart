@@ -8,6 +8,12 @@ import 'package:mechanix_browser/features/browser/data/models/download_entity.da
 import 'package:mechanix_browser/features/browser/data/models/page_transition.dart';
 import 'package:mechanix_browser/features/browser/data/models/tab_entity.dart';
 
+/// Removes what schema v4 added, to make an older database from today's.
+Future<void> dropIconTables(AppDatabase db) async {
+  await db.customStatement('DROP TABLE icon_mapping');
+  await db.customStatement('DROP TABLE favicons');
+}
+
 void main() {
   late AppDatabase db;
 
@@ -20,9 +26,11 @@ void main() {
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}/browser.sqlite');
 
-      // Make a v1 database: today's schema without the v2 index.
+      // Make a v1 database: today's schema without the v2 index or the v4
+      // icon tables.
       final v1 = AppDatabase(NativeDatabase(file));
       await v1.customStatement('DROP INDEX visits_redirect_source');
+      await dropIconTables(v1);
       await v1.customStatement('PRAGMA user_version = 1');
       await v1.close();
 
@@ -37,7 +45,7 @@ void main() {
       final version = await upgraded
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.data.values.single, 3);
+      expect(version.data.values.single, 4);
     });
 
     test('v2 -> v3 drops tabs.screenshot and keeps saved tabs', () async {
@@ -46,8 +54,9 @@ void main() {
       final file = File('${dir.path}/browser.sqlite');
 
       // Make a v2 database: today's schema plus the screenshot column, with
-      // a saved tab that has a screenshot.
+      // a saved tab that has a screenshot, and without the v4 icon tables.
       final v2 = AppDatabase(NativeDatabase(file));
+      await dropIconTables(v2);
       await v2.customStatement('ALTER TABLE tabs ADD COLUMN screenshot BLOB');
       await v2.customStatement(
         "INSERT INTO tabs (tab_id, tab_index, url, title, is_active, screenshot) "
@@ -65,6 +74,29 @@ void main() {
       final tab = await upgraded.select(upgraded.tabs).getSingle();
       expect((tab.tabId, tab.url, tab.title, tab.isActive),
           ('t1', 'https://a.example/', 'A', true));
+    });
+
+    test('v3 -> v4 adds the icon tables', () async {
+      final dir = Directory.systemTemp.createTempSync('migration_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/browser.sqlite');
+
+      // Make a v3 database: today's schema without the icon tables.
+      final v3 = AppDatabase(NativeDatabase(file));
+      await dropIconTables(v3);
+      await v3.customStatement('PRAGMA user_version = 3');
+      await v3.close();
+
+      final upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final names = await upgraded
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE name IN "
+            "('favicons', 'icon_mapping', 'icon_mapping_icon_id') ORDER BY name",
+          )
+          .map((row) => row.read<String>('name'))
+          .get();
+      expect(names, ['favicons', 'icon_mapping', 'icon_mapping_icon_id']);
     });
   });
 
@@ -107,7 +139,7 @@ void main() {
         ),
       );
 
-  test('creates the v1 schema', () async {
+  test('creates the current schema', () async {
     final rows = await db
         .customSelect(
           "SELECT type, name FROM sqlite_master "
@@ -119,7 +151,10 @@ void main() {
       [
         'table:downloads',
         'index:downloads_cef_download_id',
+        'table:favicons',
         'view:history_entries',
+        'table:icon_mapping',
+        'index:icon_mapping_icon_id',
         'table:tabs',
         'table:urls',
         'table:visits',
@@ -129,7 +164,7 @@ void main() {
         'index:visits_visit_time',
       ],
     );
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
   });
 
   group('history', () {

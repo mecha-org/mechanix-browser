@@ -4,6 +4,7 @@ import 'package:mechanix_browser/core/utils/app_logger.dart';
 import 'package:mechanix_browser/core/utils/constants.dart';
 import 'package:mechanix_browser/core/utils/history_date_grouper.dart';
 import 'package:mechanix_browser/features/browser/data/models/browser_history.dart';
+import 'package:mechanix_browser/features/browser/data/repositories/favicon_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository_impl.dart';
 
@@ -15,16 +16,29 @@ part 'history_state.dart';
 class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
   HistoryRepository? repository;
 
+  /// When set, icons of pages that leave history (and aren't bookmarked) are
+  /// deleted with them.
+  final FaviconRepository? faviconRepository;
+
   /// Bumped for every new list (load, search, clear), so a slower request for
   /// an older one can't overwrite it.
   int _generation = 0;
 
-  HistoryBloc({this.repository}) : super(HistoryState.initial()) {
+  HistoryBloc({this.repository, this.faviconRepository})
+    : super(HistoryState.initial()) {
     on<HistoryLoadRequested>(_onLoadRequested);
     on<HistoryLoadMoreRequested>(_onLoadMoreRequested);
     on<HistoryItemDeleted>(_onItemDeleted);
     on<HistoryClearRequested>(_onClearRequested);
     on<HistorySearchQueryChanged>(_onSearchQueryChanged);
+  }
+
+  Future<void> _deleteUnusedFavicons() async {
+    try {
+      await faviconRepository?.deleteUnused();
+    } catch (e, stack) {
+      AppLogger.e('Error deleting unused icons', error: e, stack: stack);
+    }
   }
 
   HistoryRepository _ensureRepository() {
@@ -127,6 +141,7 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
   ) async {
     final repo = _ensureRepository();
     await repo.deleteVisit(event.item.id);
+    await _deleteUnusedFavicons();
 
     final remainingItems = state.historyItems
         .where((item) => item.id != event.item.id)
@@ -147,6 +162,7 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
     _generation++;
     final repo = _ensureRepository();
     await repo.clearHistory();
+    await _deleteUnusedFavicons();
     emit(
       state.copyWith(
         historyItems: const [],

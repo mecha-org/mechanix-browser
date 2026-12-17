@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:mechanix_browser/core/utils/app_theme.dart';
+import 'package:mechanix_browser/features/browser/presentation/widgets/site_icon.dart';
 
 class BrowserShortcutItem extends StatelessWidget {
   final String label;
-  final String? iconUrl;
+
+  /// The favorite's page, whose icon is shown when there is one.
+  final String pageUrl;
   final Color color;
   final VoidCallback onTap;
   final bool isEditMode;
@@ -13,7 +16,7 @@ class BrowserShortcutItem extends StatelessWidget {
   const BrowserShortcutItem({
     super.key,
     required this.label,
-    this.iconUrl,
+    required this.pageUrl,
     required this.color,
     required this.onTap,
     this.isEditMode = false,
@@ -35,19 +38,11 @@ class BrowserShortcutItem extends StatelessWidget {
       ),
     );
 
-    final bool hasIconUrl = iconUrl != null && iconUrl!.trim().isNotEmpty;
-
-    final Widget buttonContent = hasIconUrl
-        ? ClipOval(
-            child: Image.network(
-              iconUrl!,
-              width: 28,
-              height: 28,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => letterChild,
-            ),
-          )
-        : letterChild;
+    final Widget buttonContent = SiteIcon(
+      pageUrl: pageUrl,
+      size: 28,
+      fallback: letterChild,
+    );
 
     return GestureDetector(
       onLongPress: onLongPress,
