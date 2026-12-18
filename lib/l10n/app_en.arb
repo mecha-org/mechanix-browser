@@ -88,6 +88,10 @@
   "@closeAll": {
     "description": "Button text to close all tabs"
   },
+  "searchEngine": "Search engine",
+  "@searchEngine": {
+    "description": "Settings entry and screen title for choosing the default search engine"
+  },
   "comingSoon": "{feature} is Coming Soon",
   "@comingSoon": {
     "description": "Indicates that a feature is coming soon",

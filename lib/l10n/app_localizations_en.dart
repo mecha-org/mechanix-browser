@@ -74,6 +74,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closeAll => 'Close all';
 
   @override
+  String get searchEngine => 'Search engine';
+
+  @override
   String comingSoon(String feature) {
     return '$feature is Coming Soon';
   }

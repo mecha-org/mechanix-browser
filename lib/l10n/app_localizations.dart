@@ -219,6 +219,12 @@ abstract class AppLocalizations {
   /// **'Close all'**
   String get closeAll;
 
+  /// Settings entry and screen title for choosing the default search engine
+  ///
+  /// In en, this message translates to:
+  /// **'Search engine'**
+  String get searchEngine;
+
   /// Indicates that a feature is coming soon
   ///
   /// In en, this message translates to:

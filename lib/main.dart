@@ -7,12 +7,14 @@ import 'package:mechanix_browser/core/routes/app_routes.dart';
 import 'package:mechanix_browser/core/services/bookmark_service.dart';
 import 'package:mechanix_browser/core/services/database_service.dart';
 import 'package:mechanix_browser/core/services/exit_flush.dart';
+import 'package:mechanix_browser/core/services/preferences.dart';
 import 'package:mechanix_browser/core/utils/constants.dart';
 import 'package:mechanix_browser/core/utils/app_theme.dart';
 import 'package:mechanix_browser/features/browser/bloc/browser_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/download/download_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/history/history_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/permission/permission_bloc.dart';
+import 'package:mechanix_browser/features/browser/bloc/search_engine/search_engine_cubit.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/favicon_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository_impl.dart';
@@ -29,17 +31,22 @@ void main(List<String> args) async {
   await WebviewManager().initialize(
     userAgent: AppConstants.defaultUserAgent,
   );
-  await Future.wait([
+  final (_, _, preferences) = await (
     DatabaseService.initialize(),
     BookmarkService.initialize(),
-  ]);
+    Preferences.load(Preferences.fileIn()),
+  ).wait;
 
-  runApp(MyApp(initialUrl: deepLinkUrl));
+  runApp(MyApp(initialUrl: deepLinkUrl, preferences: preferences));
 }
 
 class MyApp extends StatefulWidget {
   final String? initialUrl;
-  const MyApp({super.key, this.initialUrl});
+
+  /// Saved settings; without them settings last only for this run.
+  final Preferences? preferences;
+
+  const MyApp({super.key, this.initialUrl, this.preferences});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -51,6 +58,7 @@ class _MyAppState extends State<MyApp> {
   late final HistoryBloc _historyBloc;
   late final PermissionBloc _permissionBloc;
   late final FaviconRepository _faviconRepository;
+  late final SearchEngineCubit _searchEngineCubit;
 
   @override
   void initState() {
@@ -61,10 +69,12 @@ class _MyAppState extends State<MyApp> {
 
     _permissionBloc = PermissionBloc();
     _faviconRepository = FaviconRepository();
+    _searchEngineCubit = SearchEngineCubit(widget.preferences);
 
     _browserBloc = BrowserBloc(
       downloadBloc: _downloadBloc,
       permissionBloc: _permissionBloc,
+      searchEngineCubit: _searchEngineCubit,
       faviconRepository: _faviconRepository,
     );
 
@@ -81,10 +91,13 @@ class _MyAppState extends State<MyApp> {
     _setupExitListener();
   }
 
-  /// Saves pending bookmarks, tabs and downloads when the window closes.
+  /// Saves pending bookmarks, settings, tabs and downloads when the window
+  /// closes.
   void _setupExitListener() {
+    final preferences = widget.preferences;
     flushOnExit([
       BookmarkService.flush,
+      ?preferences?.flush,
       _browserBloc.flushPendingWrites,
       _downloadBloc.flushPendingWrites,
     ]);
@@ -107,6 +120,7 @@ class _MyAppState extends State<MyApp> {
     _downloadBloc.close();
     _historyBloc.close();
     _permissionBloc.close();
+    _searchEngineCubit.close();
     super.dispose();
   }
 
@@ -130,6 +144,7 @@ class _MyAppState extends State<MyApp> {
           BlocProvider<BrowserBloc>.value(value: _browserBloc),
           BlocProvider<HistoryBloc>.value(value: _historyBloc),
           BlocProvider<PermissionBloc>.value(value: _permissionBloc),
+          BlocProvider<SearchEngineCubit>.value(value: _searchEngineCubit),
         ],
         child: MaterialApp(
           onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,

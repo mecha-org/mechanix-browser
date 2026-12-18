@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mechanix_browser/core/utils/app_theme.dart';
+import 'package:mechanix_browser/features/browser/bloc/browser_bloc.dart';
+import 'package:mechanix_browser/features/browser/bloc/search_engine/search_engine_cubit.dart';
 import 'package:mechanix_browser/features/browser/presentation/widgets/app_text_context_menu.dart';
 import 'package:mechanix_browser/l10n/app_localizations.dart';
 
@@ -44,13 +47,7 @@ class BrowserSearchInput extends StatelessWidget {
         EdgeInsets.symmetric(horizontal: 16),
       ),
       constraints: const BoxConstraints(minHeight: 48, maxHeight: 48),
-      leading: isPrivate
-          ? Icon(
-              Icons.visibility_off_outlined,
-              color: colors.inactiveGrey,
-              size: 18,
-            )
-          : Icon(Icons.lock_outline, color: colors.inactiveGrey, size: 18),
+      leading: _LeadingIcon(focusNode: focusNode, isPrivate: isPrivate),
       hintText: isPrivate
           ? l10n.appTitlePrivate(l10n.searchOrEnterAddress)
           : l10n.searchOrEnterAddress,
@@ -69,6 +66,44 @@ class BrowserSearchInput extends StatelessWidget {
       contextMenuBuilder: appTextContextMenuInGroup(browserSearchTapGroup),
       onChanged: onChanged,
       onSubmitted: onSubmitted,
+    );
+  }
+}
+
+/// The default search engine's icon on the home page and while the address
+/// is being edited, as typing then searches with it; otherwise the page's
+/// lock (or the private-mode icon).
+class _LeadingIcon extends StatelessWidget {
+  final FocusNode focusNode;
+  final bool isPrivate;
+
+  const _LeadingIcon({required this.focusNode, required this.isPrivate});
+
+  static const _size = 18.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<AppColorsExtension>()!;
+    final isHomePage = context.select((BrowserBloc b) => b.state.isHomePage);
+    final engine = context.watch<SearchEngineCubit>().state;
+
+    return ListenableBuilder(
+      listenable: focusNode,
+      builder: (context, _) {
+        if (isHomePage || focusNode.hasFocus) {
+          return Image.asset(
+            engine.iconAsset,
+            width: _size,
+            height: _size,
+            semanticLabel: engine.name,
+          );
+        }
+        return Icon(
+          isPrivate ? Icons.visibility_off_outlined : Icons.lock_outline,
+          color: colors.inactiveGrey,
+          size: _size,
+        );
+      },
     );
   }
 }

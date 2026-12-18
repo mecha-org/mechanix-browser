@@ -12,6 +12,7 @@ import 'package:mechanix_browser/core/utils/helpers.dart';
 import 'package:mechanix_browser/features/browser/bloc/download/browser_download.dart';
 import 'package:mechanix_browser/features/browser/bloc/download/download_bloc.dart';
 import 'package:mechanix_browser/features/browser/bloc/permission/permission_bloc.dart';
+import 'package:mechanix_browser/features/browser/bloc/search_engine/search_engine_cubit.dart';
 import 'package:mechanix_browser/features/browser/data/models/bookmark.dart';
 import 'package:mechanix_browser/features/browser/data/models/browser_error_info.dart';
 import 'package:mechanix_browser/features/browser/data/models/browser_history.dart';
@@ -23,6 +24,7 @@ import 'package:mechanix_browser/features/browser/data/repositories/favicon_repo
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/history_repository_impl.dart';
 import 'package:mechanix_browser/features/browser/data/repositories/tab_repository.dart';
+import 'package:mechanix_browser/features/browser/data/search/search_engine.dart';
 import 'package:webview_cef/webview_cef.dart';
 
 part 'browser_event.dart';
@@ -33,6 +35,9 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
 
   /// Receives camera/mic/location/... requests from every tab's webview.
   final PermissionBloc? permissionBloc;
+
+  /// The default search engine; Google when not given.
+  final SearchEngineCubit? searchEngineCubit;
 
   /// Finds apps for the `intent:` links pages send.
   final ExternalAppResolver appResolver;
@@ -136,6 +141,7 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
   BrowserBloc({
     this.downloadBloc,
     this.permissionBloc,
+    this.searchEngineCubit,
     this.appResolver = const NoExternalAppResolver(),
     this._historyRepository,
     this._tabRepository,
@@ -1152,8 +1158,8 @@ class BrowserBloc extends Bloc<BrowserEvent, BrowserState> {
       /// check uri is correct or search
       var finalUrl = _fixupTypedUrl(requested);
       if (finalUrl == null) {
-        finalUrl =
-            '${AppConstants.searchUrlPrefix}${Uri.encodeComponent(requested)}';
+        finalUrl = (searchEngineCubit?.state ?? SearchEngine.fallback)
+            .searchUrl(requested);
         transition = PageTransition.generated;
       }
 

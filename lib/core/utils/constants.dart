@@ -1,6 +1,5 @@
 class AppConstants {
   static const String homepageUrl = 'about:blank';
-  static const String searchUrlPrefix = 'https://www.google.com/search?q=';
   static const String defaultUserAgent = 'test/userAgent';
   static const String defaultScheme = 'https://';
 
@@ -12,6 +11,9 @@ class AppConstants {
 
   /// Bookmarks JSON file in [profileDir].
   static const String bookmarksFileName = 'Bookmarks';
+
+  /// Settings JSON file in [profileDir].
+  static const String preferencesFileName = 'Preferences';
 
   /// History visits older than this are deleted (Chromium keeps 90 days).
   static const Duration historyRetention = Duration(days: 90);
