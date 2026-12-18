@@ -3,6 +3,7 @@ import 'package:mechanix_browser/features/browser/presentation/screen/bookmarks_
 import 'package:mechanix_browser/features/browser/presentation/screen/browser_screen.dart';
 import 'package:mechanix_browser/features/browser/presentation/screen/downloads_screen.dart';
 import 'package:mechanix_browser/features/browser/presentation/screen/history_screen.dart';
+import 'package:mechanix_browser/features/browser/presentation/screen/search_engine_screen.dart';
 import 'package:mechanix_browser/features/browser/presentation/screen/settings_screen.dart';
 import 'package:mechanix_browser/l10n/app_localizations.dart';
 
@@ -12,6 +13,7 @@ class AppRoutes {
   static const String bookmarks = '/bookmarks';
   static const String downloads = '/downloads';
   static const String settings = '/settings';
+  static const String searchEngine = '/settings/search-engine';
 
   static Route<dynamic> onGenerateRoute(RouteSettings routeSettings) {
     switch (routeSettings.name) {
@@ -25,6 +27,8 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const DownloadsScreen());
       case settings:
         return MaterialPageRoute(builder: (_) => const SettingsScreen());
+      case searchEngine:
+        return MaterialPageRoute(builder: (_) => const SearchEngineScreen());
       default:
         return MaterialPageRoute(
           builder: (context) => Scaffold(

@@ -1572,6 +1572,632 @@ class TabsCompanion extends UpdateCompanion<TabEntity> {
   }
 }
 
+class $FaviconsTable extends Favicons
+    with TableInfo<$FaviconsTable, FaviconRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FaviconsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _iconUrlMeta = const VerificationMeta(
+    'iconUrl',
+  );
+  @override
+  late final GeneratedColumn<String> iconUrl = GeneratedColumn<String>(
+    'icon_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _imageMeta = const VerificationMeta('image');
+  @override
+  late final GeneratedColumn<Uint8List> image = GeneratedColumn<Uint8List>(
+    'image',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<int> width = GeneratedColumn<int>(
+    'width',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<int> height = GeneratedColumn<int>(
+    'height',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastUpdatedMeta = const VerificationMeta(
+    'lastUpdated',
+  );
+  @override
+  late final GeneratedColumn<int> lastUpdated = GeneratedColumn<int>(
+    'last_updated',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    iconUrl,
+    image,
+    width,
+    height,
+    lastUpdated,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'favicons';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FaviconRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('icon_url')) {
+      context.handle(
+        _iconUrlMeta,
+        iconUrl.isAcceptableOrUnknown(data['icon_url']!, _iconUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_iconUrlMeta);
+    }
+    if (data.containsKey('image')) {
+      context.handle(
+        _imageMeta,
+        image.isAcceptableOrUnknown(data['image']!, _imageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_imageMeta);
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_widthMeta);
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_heightMeta);
+    }
+    if (data.containsKey('last_updated')) {
+      context.handle(
+        _lastUpdatedMeta,
+        lastUpdated.isAcceptableOrUnknown(
+          data['last_updated']!,
+          _lastUpdatedMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastUpdatedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FaviconRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FaviconRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      iconUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon_url'],
+      )!,
+      image: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}image'],
+      )!,
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}width'],
+      )!,
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}height'],
+      )!,
+      lastUpdated: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_updated'],
+      )!,
+    );
+  }
+
+  @override
+  $FaviconsTable createAlias(String alias) {
+    return $FaviconsTable(attachedDatabase, alias);
+  }
+}
+
+class FaviconRow extends DataClass implements Insertable<FaviconRow> {
+  final int id;
+  final String iconUrl;
+
+  /// PNG data, at the display's scale.
+  final Uint8List image;
+  final int width;
+  final int height;
+  final int lastUpdated;
+  const FaviconRow({
+    required this.id,
+    required this.iconUrl,
+    required this.image,
+    required this.width,
+    required this.height,
+    required this.lastUpdated,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['icon_url'] = Variable<String>(iconUrl);
+    map['image'] = Variable<Uint8List>(image);
+    map['width'] = Variable<int>(width);
+    map['height'] = Variable<int>(height);
+    map['last_updated'] = Variable<int>(lastUpdated);
+    return map;
+  }
+
+  FaviconsCompanion toCompanion(bool nullToAbsent) {
+    return FaviconsCompanion(
+      id: Value(id),
+      iconUrl: Value(iconUrl),
+      image: Value(image),
+      width: Value(width),
+      height: Value(height),
+      lastUpdated: Value(lastUpdated),
+    );
+  }
+
+  factory FaviconRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FaviconRow(
+      id: serializer.fromJson<int>(json['id']),
+      iconUrl: serializer.fromJson<String>(json['iconUrl']),
+      image: serializer.fromJson<Uint8List>(json['image']),
+      width: serializer.fromJson<int>(json['width']),
+      height: serializer.fromJson<int>(json['height']),
+      lastUpdated: serializer.fromJson<int>(json['lastUpdated']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'iconUrl': serializer.toJson<String>(iconUrl),
+      'image': serializer.toJson<Uint8List>(image),
+      'width': serializer.toJson<int>(width),
+      'height': serializer.toJson<int>(height),
+      'lastUpdated': serializer.toJson<int>(lastUpdated),
+    };
+  }
+
+  FaviconRow copyWith({
+    int? id,
+    String? iconUrl,
+    Uint8List? image,
+    int? width,
+    int? height,
+    int? lastUpdated,
+  }) => FaviconRow(
+    id: id ?? this.id,
+    iconUrl: iconUrl ?? this.iconUrl,
+    image: image ?? this.image,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    lastUpdated: lastUpdated ?? this.lastUpdated,
+  );
+  FaviconRow copyWithCompanion(FaviconsCompanion data) {
+    return FaviconRow(
+      id: data.id.present ? data.id.value : this.id,
+      iconUrl: data.iconUrl.present ? data.iconUrl.value : this.iconUrl,
+      image: data.image.present ? data.image.value : this.image,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      lastUpdated: data.lastUpdated.present
+          ? data.lastUpdated.value
+          : this.lastUpdated,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FaviconRow(')
+          ..write('id: $id, ')
+          ..write('iconUrl: $iconUrl, ')
+          ..write('image: $image, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('lastUpdated: $lastUpdated')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    iconUrl,
+    $driftBlobEquality.hash(image),
+    width,
+    height,
+    lastUpdated,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FaviconRow &&
+          other.id == this.id &&
+          other.iconUrl == this.iconUrl &&
+          $driftBlobEquality.equals(other.image, this.image) &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.lastUpdated == this.lastUpdated);
+}
+
+class FaviconsCompanion extends UpdateCompanion<FaviconRow> {
+  final Value<int> id;
+  final Value<String> iconUrl;
+  final Value<Uint8List> image;
+  final Value<int> width;
+  final Value<int> height;
+  final Value<int> lastUpdated;
+  const FaviconsCompanion({
+    this.id = const Value.absent(),
+    this.iconUrl = const Value.absent(),
+    this.image = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.lastUpdated = const Value.absent(),
+  });
+  FaviconsCompanion.insert({
+    this.id = const Value.absent(),
+    required String iconUrl,
+    required Uint8List image,
+    required int width,
+    required int height,
+    required int lastUpdated,
+  }) : iconUrl = Value(iconUrl),
+       image = Value(image),
+       width = Value(width),
+       height = Value(height),
+       lastUpdated = Value(lastUpdated);
+  static Insertable<FaviconRow> custom({
+    Expression<int>? id,
+    Expression<String>? iconUrl,
+    Expression<Uint8List>? image,
+    Expression<int>? width,
+    Expression<int>? height,
+    Expression<int>? lastUpdated,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (iconUrl != null) 'icon_url': iconUrl,
+      if (image != null) 'image': image,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (lastUpdated != null) 'last_updated': lastUpdated,
+    });
+  }
+
+  FaviconsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? iconUrl,
+    Value<Uint8List>? image,
+    Value<int>? width,
+    Value<int>? height,
+    Value<int>? lastUpdated,
+  }) {
+    return FaviconsCompanion(
+      id: id ?? this.id,
+      iconUrl: iconUrl ?? this.iconUrl,
+      image: image ?? this.image,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      lastUpdated: lastUpdated ?? this.lastUpdated,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (iconUrl.present) {
+      map['icon_url'] = Variable<String>(iconUrl.value);
+    }
+    if (image.present) {
+      map['image'] = Variable<Uint8List>(image.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<int>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<int>(height.value);
+    }
+    if (lastUpdated.present) {
+      map['last_updated'] = Variable<int>(lastUpdated.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FaviconsCompanion(')
+          ..write('id: $id, ')
+          ..write('iconUrl: $iconUrl, ')
+          ..write('image: $image, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('lastUpdated: $lastUpdated')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $IconMappingsTable extends IconMappings
+    with TableInfo<$IconMappingsTable, IconMapping> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $IconMappingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pageUrlMeta = const VerificationMeta(
+    'pageUrl',
+  );
+  @override
+  late final GeneratedColumn<String> pageUrl = GeneratedColumn<String>(
+    'page_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconIdMeta = const VerificationMeta('iconId');
+  @override
+  late final GeneratedColumn<int> iconId = GeneratedColumn<int>(
+    'icon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES favicons (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [pageUrl, iconId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'icon_mapping';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<IconMapping> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('page_url')) {
+      context.handle(
+        _pageUrlMeta,
+        pageUrl.isAcceptableOrUnknown(data['page_url']!, _pageUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageUrlMeta);
+    }
+    if (data.containsKey('icon_id')) {
+      context.handle(
+        _iconIdMeta,
+        iconId.isAcceptableOrUnknown(data['icon_id']!, _iconIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_iconIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {pageUrl};
+  @override
+  IconMapping map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return IconMapping(
+      pageUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}page_url'],
+      )!,
+      iconId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}icon_id'],
+      )!,
+    );
+  }
+
+  @override
+  $IconMappingsTable createAlias(String alias) {
+    return $IconMappingsTable(attachedDatabase, alias);
+  }
+}
+
+class IconMapping extends DataClass implements Insertable<IconMapping> {
+  final String pageUrl;
+  final int iconId;
+  const IconMapping({required this.pageUrl, required this.iconId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['page_url'] = Variable<String>(pageUrl);
+    map['icon_id'] = Variable<int>(iconId);
+    return map;
+  }
+
+  IconMappingsCompanion toCompanion(bool nullToAbsent) {
+    return IconMappingsCompanion(
+      pageUrl: Value(pageUrl),
+      iconId: Value(iconId),
+    );
+  }
+
+  factory IconMapping.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return IconMapping(
+      pageUrl: serializer.fromJson<String>(json['pageUrl']),
+      iconId: serializer.fromJson<int>(json['iconId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pageUrl': serializer.toJson<String>(pageUrl),
+      'iconId': serializer.toJson<int>(iconId),
+    };
+  }
+
+  IconMapping copyWith({String? pageUrl, int? iconId}) => IconMapping(
+    pageUrl: pageUrl ?? this.pageUrl,
+    iconId: iconId ?? this.iconId,
+  );
+  IconMapping copyWithCompanion(IconMappingsCompanion data) {
+    return IconMapping(
+      pageUrl: data.pageUrl.present ? data.pageUrl.value : this.pageUrl,
+      iconId: data.iconId.present ? data.iconId.value : this.iconId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IconMapping(')
+          ..write('pageUrl: $pageUrl, ')
+          ..write('iconId: $iconId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(pageUrl, iconId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is IconMapping &&
+          other.pageUrl == this.pageUrl &&
+          other.iconId == this.iconId);
+}
+
+class IconMappingsCompanion extends UpdateCompanion<IconMapping> {
+  final Value<String> pageUrl;
+  final Value<int> iconId;
+  final Value<int> rowid;
+  const IconMappingsCompanion({
+    this.pageUrl = const Value.absent(),
+    this.iconId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  IconMappingsCompanion.insert({
+    required String pageUrl,
+    required int iconId,
+    this.rowid = const Value.absent(),
+  }) : pageUrl = Value(pageUrl),
+       iconId = Value(iconId);
+  static Insertable<IconMapping> custom({
+    Expression<String>? pageUrl,
+    Expression<int>? iconId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pageUrl != null) 'page_url': pageUrl,
+      if (iconId != null) 'icon_id': iconId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  IconMappingsCompanion copyWith({
+    Value<String>? pageUrl,
+    Value<int>? iconId,
+    Value<int>? rowid,
+  }) {
+    return IconMappingsCompanion(
+      pageUrl: pageUrl ?? this.pageUrl,
+      iconId: iconId ?? this.iconId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pageUrl.present) {
+      map['page_url'] = Variable<String>(pageUrl.value);
+    }
+    if (iconId.present) {
+      map['icon_id'] = Variable<int>(iconId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IconMappingsCompanion(')
+          ..write('pageUrl: $pageUrl, ')
+          ..write('iconId: $iconId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $HistoryEntriesView extends ViewInfo<$HistoryEntriesView, BrowserHistory>
     implements HasResultSet {
   final String? _alias;
@@ -1665,6 +2291,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $VisitsTable visits = $VisitsTable(this);
   late final $DownloadsTable downloads = $DownloadsTable(this);
   late final $TabsTable tabs = $TabsTable(this);
+  late final $FaviconsTable favicons = $FaviconsTable(this);
+  late final $IconMappingsTable iconMappings = $IconMappingsTable(this);
   late final $HistoryEntriesView historyEntries = $HistoryEntriesView(this);
   late final Index visitsUrlId = Index(
     'visits_url_id',
@@ -1686,6 +2314,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'downloads_cef_download_id',
     'CREATE INDEX downloads_cef_download_id ON downloads (cef_download_id)',
   );
+  late final Index iconMappingIconId = Index(
+    'icon_mapping_icon_id',
+    'CREATE INDEX icon_mapping_icon_id ON icon_mapping (icon_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1695,12 +2327,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     visits,
     downloads,
     tabs,
+    favicons,
+    iconMappings,
     historyEntries,
     visitsUrlId,
     visitsVisitTime,
     visitsFromVisit,
     visitsRedirectSource,
     downloadsCefDownloadId,
+    iconMappingIconId,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1717,6 +2352,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('visits', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'favicons',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('icon_mapping', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3001,6 +3643,582 @@ typedef $$TabsTableProcessedTableManager =
       TabEntity,
       PrefetchHooks Function()
     >;
+typedef $$FaviconsTableCreateCompanionBuilder =
+    FaviconsCompanion Function({
+      Value<int> id,
+      required String iconUrl,
+      required Uint8List image,
+      required int width,
+      required int height,
+      required int lastUpdated,
+    });
+typedef $$FaviconsTableUpdateCompanionBuilder =
+    FaviconsCompanion Function({
+      Value<int> id,
+      Value<String> iconUrl,
+      Value<Uint8List> image,
+      Value<int> width,
+      Value<int> height,
+      Value<int> lastUpdated,
+    });
+
+final class $$FaviconsTableReferences
+    extends BaseReferences<_$AppDatabase, $FaviconsTable, FaviconRow> {
+  $$FaviconsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$IconMappingsTable, List<IconMapping>>
+  _iconMappingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.iconMappings,
+    aliasName: 'favicons__id__icon_mapping__icon_id',
+  );
+
+  $$IconMappingsTableProcessedTableManager get iconMappingsRefs {
+    final manager = $$IconMappingsTableTableManager(
+      $_db,
+      $_db.iconMappings,
+    ).filter((f) => f.iconId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_iconMappingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FaviconsTableFilterComposer
+    extends Composer<_$AppDatabase, $FaviconsTable> {
+  $$FaviconsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iconUrl => $composableBuilder(
+    column: $table.iconUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastUpdated => $composableBuilder(
+    column: $table.lastUpdated,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> iconMappingsRefs(
+    Expression<bool> Function($$IconMappingsTableFilterComposer f) f,
+  ) {
+    final $$IconMappingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.iconMappings,
+      getReferencedColumn: (t) => t.iconId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IconMappingsTableFilterComposer(
+            $db: $db,
+            $table: $db.iconMappings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FaviconsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FaviconsTable> {
+  $$FaviconsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get iconUrl => $composableBuilder(
+    column: $table.iconUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get image => $composableBuilder(
+    column: $table.image,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastUpdated => $composableBuilder(
+    column: $table.lastUpdated,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FaviconsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FaviconsTable> {
+  $$FaviconsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get iconUrl =>
+      $composableBuilder(column: $table.iconUrl, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get image =>
+      $composableBuilder(column: $table.image, builder: (column) => column);
+
+  GeneratedColumn<int> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<int> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<int> get lastUpdated => $composableBuilder(
+    column: $table.lastUpdated,
+    builder: (column) => column,
+  );
+
+  Expression<T> iconMappingsRefs<T extends Object>(
+    Expression<T> Function($$IconMappingsTableAnnotationComposer a) f,
+  ) {
+    final $$IconMappingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.iconMappings,
+      getReferencedColumn: (t) => t.iconId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IconMappingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.iconMappings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FaviconsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FaviconsTable,
+          FaviconRow,
+          $$FaviconsTableFilterComposer,
+          $$FaviconsTableOrderingComposer,
+          $$FaviconsTableAnnotationComposer,
+          $$FaviconsTableCreateCompanionBuilder,
+          $$FaviconsTableUpdateCompanionBuilder,
+          (FaviconRow, $$FaviconsTableReferences),
+          FaviconRow,
+          PrefetchHooks Function({bool iconMappingsRefs})
+        > {
+  $$FaviconsTableTableManager(_$AppDatabase db, $FaviconsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FaviconsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FaviconsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FaviconsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> iconUrl = const Value.absent(),
+                Value<Uint8List> image = const Value.absent(),
+                Value<int> width = const Value.absent(),
+                Value<int> height = const Value.absent(),
+                Value<int> lastUpdated = const Value.absent(),
+              }) => FaviconsCompanion(
+                id: id,
+                iconUrl: iconUrl,
+                image: image,
+                width: width,
+                height: height,
+                lastUpdated: lastUpdated,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String iconUrl,
+                required Uint8List image,
+                required int width,
+                required int height,
+                required int lastUpdated,
+              }) => FaviconsCompanion.insert(
+                id: id,
+                iconUrl: iconUrl,
+                image: image,
+                width: width,
+                height: height,
+                lastUpdated: lastUpdated,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FaviconsTable, FaviconRow>(table),
+                  $$FaviconsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({iconMappingsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (iconMappingsRefs) db.iconMappings],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (iconMappingsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      FaviconRow,
+                      $FaviconsTable,
+                      IconMapping,
+                      $IconMappingsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$FaviconsTableReferences
+                          ._iconMappingsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$FaviconsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).iconMappingsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'icon_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FaviconsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FaviconsTable,
+      FaviconRow,
+      $$FaviconsTableFilterComposer,
+      $$FaviconsTableOrderingComposer,
+      $$FaviconsTableAnnotationComposer,
+      $$FaviconsTableCreateCompanionBuilder,
+      $$FaviconsTableUpdateCompanionBuilder,
+      (FaviconRow, $$FaviconsTableReferences),
+      FaviconRow,
+      PrefetchHooks Function({bool iconMappingsRefs})
+    >;
+typedef $$IconMappingsTableCreateCompanionBuilder =
+    IconMappingsCompanion Function({
+      required String pageUrl,
+      required int iconId,
+      Value<int> rowid,
+    });
+typedef $$IconMappingsTableUpdateCompanionBuilder =
+    IconMappingsCompanion Function({
+      Value<String> pageUrl,
+      Value<int> iconId,
+      Value<int> rowid,
+    });
+
+final class $$IconMappingsTableReferences
+    extends BaseReferences<_$AppDatabase, $IconMappingsTable, IconMapping> {
+  $$IconMappingsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FaviconsTable _iconIdTable(_$AppDatabase db) =>
+      db.favicons.createAlias('icon_mapping__icon_id__favicons__id');
+
+  $$FaviconsTableProcessedTableManager get iconId {
+    final $_column = $_itemColumn<int>('icon_id')!;
+
+    final manager = $$FaviconsTableTableManager(
+      $_db,
+      $_db.favicons,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_iconIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$IconMappingsTableFilterComposer
+    extends Composer<_$AppDatabase, $IconMappingsTable> {
+  $$IconMappingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get pageUrl => $composableBuilder(
+    column: $table.pageUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FaviconsTableFilterComposer get iconId {
+    final $$FaviconsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.iconId,
+      referencedTable: $db.favicons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FaviconsTableFilterComposer(
+            $db: $db,
+            $table: $db.favicons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$IconMappingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $IconMappingsTable> {
+  $$IconMappingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get pageUrl => $composableBuilder(
+    column: $table.pageUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FaviconsTableOrderingComposer get iconId {
+    final $$FaviconsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.iconId,
+      referencedTable: $db.favicons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FaviconsTableOrderingComposer(
+            $db: $db,
+            $table: $db.favicons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$IconMappingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $IconMappingsTable> {
+  $$IconMappingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get pageUrl =>
+      $composableBuilder(column: $table.pageUrl, builder: (column) => column);
+
+  $$FaviconsTableAnnotationComposer get iconId {
+    final $$FaviconsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.iconId,
+      referencedTable: $db.favicons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FaviconsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.favicons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$IconMappingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $IconMappingsTable,
+          IconMapping,
+          $$IconMappingsTableFilterComposer,
+          $$IconMappingsTableOrderingComposer,
+          $$IconMappingsTableAnnotationComposer,
+          $$IconMappingsTableCreateCompanionBuilder,
+          $$IconMappingsTableUpdateCompanionBuilder,
+          (IconMapping, $$IconMappingsTableReferences),
+          IconMapping,
+          PrefetchHooks Function({bool iconId})
+        > {
+  $$IconMappingsTableTableManager(_$AppDatabase db, $IconMappingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$IconMappingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$IconMappingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$IconMappingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> pageUrl = const Value.absent(),
+                Value<int> iconId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => IconMappingsCompanion(
+                pageUrl: pageUrl,
+                iconId: iconId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String pageUrl,
+                required int iconId,
+                Value<int> rowid = const Value.absent(),
+              }) => IconMappingsCompanion.insert(
+                pageUrl: pageUrl,
+                iconId: iconId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$IconMappingsTable, IconMapping>(table),
+                  $$IconMappingsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({iconId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (iconId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.iconId,
+                                referencedTable: $$IconMappingsTableReferences
+                                    ._iconIdTable(db),
+                                referencedColumn: $$IconMappingsTableReferences
+                                    ._iconIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$IconMappingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $IconMappingsTable,
+      IconMapping,
+      $$IconMappingsTableFilterComposer,
+      $$IconMappingsTableOrderingComposer,
+      $$IconMappingsTableAnnotationComposer,
+      $$IconMappingsTableCreateCompanionBuilder,
+      $$IconMappingsTableUpdateCompanionBuilder,
+      (IconMapping, $$IconMappingsTableReferences),
+      IconMapping,
+      PrefetchHooks Function({bool iconId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3011,4 +4229,8 @@ class $AppDatabaseManager {
   $$DownloadsTableTableManager get downloads =>
       $$DownloadsTableTableManager(_db, _db.downloads);
   $$TabsTableTableManager get tabs => $$TabsTableTableManager(_db, _db.tabs);
+  $$FaviconsTableTableManager get favicons =>
+      $$FaviconsTableTableManager(_db, _db.favicons);
+  $$IconMappingsTableTableManager get iconMappings =>
+      $$IconMappingsTableTableManager(_db, _db.iconMappings);
 }

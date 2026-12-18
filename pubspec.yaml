@@ -88,6 +88,7 @@ flutter:
     - assets/desktop_icon.png
     - assets/images/logo.png
     - assets/images/incognito.png
+    - assets/images/search_engines/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

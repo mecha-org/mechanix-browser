@@ -50,7 +50,7 @@ class BrowserHomeShortcuts extends StatelessWidget {
 
                 return BrowserShortcutItem(
                   label: label,
-                  iconUrl: fav.iconUrl,
+                  pageUrl: fav.url,
                   color: color,
                   isEditMode: isEditMode,
                   onLongPress: onEnterEditMode,

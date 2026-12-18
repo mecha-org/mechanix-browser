@@ -88,6 +88,10 @@
   "@closeAll": {
     "description": "Button text to close all tabs"
   },
+  "searchEngine": "Search engine",
+  "@searchEngine": {
+    "description": "Settings entry and screen title for choosing the default search engine"
+  },
   "comingSoon": "{feature} is Coming Soon",
   "@comingSoon": {
     "description": "Indicates that a feature is coming soon",
@@ -612,6 +616,24 @@
   "permissionNotNow": "Not now",
   "@permissionNotNow": {
     "description": "Tooltip of the button that closes the permission prompt without deciding"
+  },
+  "appPromptTitle": "Open in {app}?",
+  "@appPromptTitle": {
+    "description": "Title of the prompt offering to open a link in an installed app",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Google Maps"
+      }
+    }
+  },
+  "appPromptOpenApp": "Open app",
+  "@appPromptOpenApp": {
+    "description": "Button that opens the link in the installed app"
+  },
+  "appPromptContinueInBrowser": "Continue in browser",
+  "@appPromptContinueInBrowser": {
+    "description": "Button that keeps the link in the browser instead of the app"
   },
   "permissionPromptPrivateNote": "In private mode, this choice is forgotten when you close this tab.",
   "@permissionPromptPrivateNote": {

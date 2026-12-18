@@ -205,6 +205,21 @@ void main() {
       expect(bloc.state.bookmarks, isEmpty);
     });
 
+    test('a favorite typed as a host is saved as the URL it loads', () async {
+      final bloc = SeededBrowserBloc(repository);
+      for (final url in ['mecha.so', 'https://a.example/x', 'not a url']) {
+        bloc.add(
+          BrowserBookmarkAdded(url: url, label: url, type: BookmarkType.favorite),
+        );
+      }
+      await settle();
+      expect(bloc.state.favorites.map((f) => f.url), unorderedEquals([
+        'https://mecha.so',
+        'https://a.example/x',
+        'not a url',
+      ]));
+    });
+
     test('favorites are added and removed by id', () async {
       final bloc = SeededBrowserBloc(repository);
       bloc.add(
@@ -216,7 +231,8 @@ void main() {
       );
       await settle();
       final [fav] = bloc.state.favorites;
-      expect((fav.title, fav.iconUrl), ('Fav', 'https://fav/'));
+      // The icon comes from the page (FaviconRepository), not the bookmark.
+      expect((fav.title, fav.iconUrl), ('Fav', null));
 
       bloc.add(BrowserBookmarkRemoved(id: fav.id, type: BookmarkType.favorite));
       await settle();

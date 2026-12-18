@@ -10,6 +10,9 @@ class BrowserTab extends Equatable {
   final bool isHomePage;
   final bool isLoading;
   final bool isPrivate;
+
+  /// Whether the tab asks sites for their desktop layout ("Desktop site").
+  final bool isDesktopSite;
   final BrowserErrorInfo? errorInfo;
 
   const BrowserTab({
@@ -20,6 +23,7 @@ class BrowserTab extends Equatable {
     required this.isHomePage,
     required this.isLoading,
     this.isPrivate = false,
+    this.isDesktopSite = false,
     this.errorInfo,
   });
 
@@ -31,6 +35,7 @@ class BrowserTab extends Equatable {
     bool? isHomePage,
     bool? isLoading,
     bool? isPrivate,
+    bool? isDesktopSite,
     BrowserErrorInfo? errorInfo,
     bool clearErrorInfo = false,
   }) {
@@ -42,6 +47,7 @@ class BrowserTab extends Equatable {
       isHomePage: isHomePage ?? this.isHomePage,
       isLoading: isLoading ?? this.isLoading,
       isPrivate: isPrivate ?? this.isPrivate,
+      isDesktopSite: isDesktopSite ?? this.isDesktopSite,
       errorInfo: clearErrorInfo ? null : (errorInfo ?? this.errorInfo),
     );
   }
@@ -55,6 +61,7 @@ class BrowserTab extends Equatable {
     isHomePage,
     isLoading,
     isPrivate,
+    isDesktopSite,
     errorInfo,
   ];
 }

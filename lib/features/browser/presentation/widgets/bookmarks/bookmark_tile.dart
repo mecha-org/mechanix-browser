@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:mechanix_browser/core/utils/app_theme.dart';
+import 'package:mechanix_browser/features/browser/presentation/widgets/site_icon.dart';
 
 class BookmarkTile extends StatelessWidget {
+  /// The bookmarked page, whose icon is shown when there is one.
+  final String pageUrl;
+
+  /// Shown while the page has no icon.
   final IconData icon;
   final Color iconColor;
   final String title;
@@ -11,6 +16,7 @@ class BookmarkTile extends StatelessWidget {
 
   const BookmarkTile({
     super.key,
+    required this.pageUrl,
     required this.icon,
     required this.iconColor,
     required this.title,
@@ -31,7 +37,11 @@ class BookmarkTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12.0),
         child: Row(
           children: [
-            Icon(icon, color: iconColor, size: 22),
+            SiteIcon(
+              pageUrl: pageUrl,
+              size: 22,
+              fallback: Icon(icon, color: iconColor, size: 22),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(

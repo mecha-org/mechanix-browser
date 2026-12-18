@@ -74,6 +74,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closeAll => 'Close all';
 
   @override
+  String get searchEngine => 'Search engine';
+
+  @override
   String comingSoon(String feature) {
     return '$feature is Coming Soon';
   }
@@ -439,6 +442,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionNotNow => 'Not now';
+
+  @override
+  String appPromptTitle(String app) {
+    return 'Open in $app?';
+  }
+
+  @override
+  String get appPromptOpenApp => 'Open app';
+
+  @override
+  String get appPromptContinueInBrowser => 'Continue in browser';
 
   @override
   String get permissionPromptPrivateNote => 'In private mode, this choice is forgotten when you close this tab.';

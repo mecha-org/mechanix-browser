@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mechanix_browser/core/utils/app_theme.dart';
 import 'package:mechanix_browser/features/browser/bloc/browser_bloc.dart';
+import 'package:mechanix_browser/features/browser/bloc/search_engine/search_engine_cubit.dart';
 import 'package:mechanix_browser/features/browser/data/models/browser_history.dart';
 import 'package:mechanix_browser/features/browser/presentation/widgets/browser_bottom_bar.dart';
 import 'package:mechanix_browser/l10n/app_localizations.dart';
@@ -38,9 +39,14 @@ void main() {
     // Not closed: close() shuts down CEF, which isn't running.
     addressBar = FocusNode();
     addTearDown(addressBar.dispose);
+    final searchEngine = SearchEngineCubit();
+    addTearDown(searchEngine.close);
     await tester.pumpWidget(
-      BlocProvider<BrowserBloc>.value(
-        value: bloc,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<BrowserBloc>.value(value: bloc),
+          BlocProvider<SearchEngineCubit>.value(value: searchEngine),
+        ],
         child: MaterialApp(
           theme: AppTheme.dark,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
